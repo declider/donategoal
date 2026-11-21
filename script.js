@@ -148,12 +148,21 @@ function donationAlertsAuthFinish(accessToken) {
 }
 
 
-if (params.get("auth") == "donationalerts" && window.opener) {
-    let hash = window.location.hash
+// COOP на donationalerts.com обнуляет window.opener, поэтому токен передаём через localStorage
+if (params.get("auth") == "donationalerts") {
+    let accessToken = window.location.hash.split("#access_token=")[1]?.split("&")[0]
     window.location.hash = "#donationalerts-auth"
-    let accessToken = hash.split("#access_token=")[1].split("&")[0]
-    window.opener.donationAlertsAuthFinish(accessToken)
+    if (accessToken) {
+        localStorage.setItem("daToken", accessToken)
+    }
     window.close()
+} else {
+    window.addEventListener("storage", event => {
+        if (event.key == "daToken" && event.newValue) {
+            localStorage.removeItem("daToken")
+            donationAlertsAuthFinish(event.newValue)
+        }
+    })
 }
 
 // #endregion DonationAlerts

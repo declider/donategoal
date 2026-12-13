@@ -14,7 +14,6 @@ function startWs() {
             return
         }
     }
-    console.log(wsUrl)
     ws = new WebSocket(wsUrl)
 
     // Смотри wsGetAllData()
@@ -56,6 +55,7 @@ function startWs() {
         let msg = JSON.parse(event.data)
         if (msg.event != "update") { return }
         let data = msg["data"] || {}
+        console.log("WS: получено обновление", data)
         wsUpdateData(data)
     }
 }
@@ -82,6 +82,7 @@ function wsNewEvent() {
     wsSafeTimer = setTimeout(function () {
         let data = wsGetAllData()
         let msg = { event: "donategoal_ws_update", data: data }
+        console.log("WS: отправка значений")
         ws.send(JSON.stringify(msg))
     }, 3000)
 }

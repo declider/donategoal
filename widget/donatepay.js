@@ -2,7 +2,6 @@ const dptoken = params.get("dpToken")
 const dpid = params.get("dpId")
 let centrifugeDP
 
-//TODO - может починить 429?
 async function getDPToken() {
     let res = await fetch('https://donatepay.ru/api/v2/socket/token', {
         method: 'post',
@@ -14,6 +13,13 @@ async function getDPToken() {
         })
     })
     return (await res.json()).token
+}
+
+
+async function refreshDPToken() {
+    let token = await getDPToken()
+    if (!token) { throw new Error("пустой ответ") }
+    return token
 }
 
 
@@ -30,37 +36,47 @@ async function getDPToken() {
 
 
 async function startDP() {
-    let token = await getDPToken()
+    let token
+    try {
+        console.log("DP: запрашиваю токен")
+        token = await refreshDPToken()
+        console.log("DP: токен получен")
+    } catch (e) {
+        console.log("DP: не удалось получить токен, повтор через 10с", e)
+        setTimeout(startDP, 10000)
+        return
+    }
     // let id = await getDPid()
     centrifugeDP.setToken(token)
     // const nickname = data.nickname
 
-    centrifugeDP.on('error', (e) => {
-        console.log("error", e)
-        if (e.reason == "expired") {
-            window.location.reload(true)
-        }
-        if (!centrifugeDP.isConnected()) {
+    setInterval(() => {
+        console.log("DP: плановое обновление токена")
+        refreshDPToken()
+            .then(token => {
+                centrifugeDP.setToken(token)
+                console.log("DP: токен обновлён")
+            })
+            .catch(e => console.log("DP: не удалось обновить токен", e.message))
+    }, 30 * 60 * 1000)
+
+    centrifugeDP.on('disconnect', (e) => {
+        console.log("DP: отключён | причина:", e.reason, "| переподключение:", e.reconnect)
+        if (!e.reconnect) {
             centrifugeDP.connect()
         }
     })
 
-    centrifugeDP.on('disconnect', (e) => {
-        console.log("DP отключён!")
-        console.log(e)
-        centrifugeDP.connect()
-    })
-
     centrifugeDP.on('subscribe', (e) => {
-        console.log('subscribe', e)
+        console.log("DP: подписка подтверждена сервером")
     })
 
     centrifugeDP.on('connect', (e) => {
         // centrifugeDP.subscribe("$public:"+id, function (message) {
         centrifugeDP.subscribe("$public:" + dpid, function (message) {
-            donate(message.data.notification.vars.sum)
+            donate(message.data.notification.vars.sum, "DonatePay")
         })
-        console.log("Подключен DonatePay")
+        console.log("DP: подключено, подписка на донаты активна")
     })
 
     if (!centrifugeDP.isConnected()) {
@@ -75,7 +91,19 @@ if (dptoken && !centrifugeDP) {
         subscribeParams: {
             access_token: dptoken
         },
-        disableWithCredentials: true
+        disableWithCredentials: true,
+        onRefresh: (ctx, cb) => {
+            console.log("DP: обновляю токен соединения")
+            refreshDPToken()
+                .then(token => {
+                    console.log("DP: токен соединения обновлён")
+                    cb({ status: 200, data: { token } })
+                })
+                .catch(e => {
+                    console.log("DP: обновить токен не удалось, повторю", e.message)
+                    cb({ status: 500, data: null })
+                })
+        }
     })
 }
 

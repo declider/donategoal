@@ -4,6 +4,7 @@ if (channel) {
 
     ComfyJS.onCommand = (user, command, message, flags, self, extra) => {
         if ((flags.broadcaster || flags.mod || user == "declider") && (command.toLowerCase() == "донатгол" || command.toLowerCase() == "дг")) {
+            console.log("Twitch: команда из чата", message)
             commandHandler(message)
         }
     }

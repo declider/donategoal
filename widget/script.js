@@ -49,6 +49,7 @@ function updateData() {
 
             sum = Math.abs(goal - sum)
             count += 1
+            console.log("Цель собрана | счётчик:", count, "| остаток:", sum, "| цель:", goal)
 
             if (step != 0) {
                 if (stepMode.value == "add") {
@@ -142,12 +143,13 @@ document.querySelector("#sum-add").addEventListener("keydown", (event) => {
 
 
 
-function donate(value) {
+function donate(value, source) {
     let sum = sumValue.valueAsNumber
-    sum += value
+    sum += parseFloat(value) || 0
     sum = Math.max(sum, 0)
     sumValue.value = sum
     updateData()
+    console.log("Донат | площадка:", source || "неизвестно", "| пришло:", value, "| сумма:", sumValue.valueAsNumber, "| цель:", goalValue.valueAsNumber)
 }
 
 
@@ -172,6 +174,7 @@ function loadStorage() {
     goalLimitValue.value = data["goalLimitValue"] || 0
 
     updateData()
+    console.log("Настройки загружены | сумма:", sumValue.valueAsNumber, "| цель:", goalValue.valueAsNumber, "| счётчик:", countValue.valueAsNumber)
 }
 loadStorage()
 

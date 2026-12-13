@@ -23,7 +23,8 @@ const wid = params.get("wid") || "0"
 
 function updateData() {
     let sum = sumValue.valueAsNumber || 0
-    let goal = parseInt(goalValue.valueAsNumber) || 500
+    let goal = parseInt(goalValue.valueAsNumber)
+    if (!(goal > 0)) { goal = 500 }
 
     let count = countValue.valueAsNumber || 0
     let step = stepValue.valueAsNumber || 0
@@ -37,7 +38,7 @@ function updateData() {
 
 
 
-        while (sum >= goal) {
+        while (sum >= goal && goal > 0) {
             if (countLimit > 0 && count >= countLimit) {
                 break
             }
@@ -101,7 +102,8 @@ function updateData() {
 
     document.querySelector("#count-settings").style.display = countStatus.checked ? "block" : "none"
 
-    wsNewEvent()
+    // websocket.js грузится после этого файла, а loadStorage() вызывает updateData() сразу
+    if (typeof wsNewEvent == "function") { wsNewEvent() }
 }
 document.querySelector("#title-value").addEventListener("change", updateData)
 document.querySelector("#sum-value").addEventListener("change", updateData)
@@ -161,7 +163,7 @@ function loadStorage() {
     sumValue.value = data["sumValue"] || 0
     goalValue.value = data["goalValue"] || 500
 
-    countStatus.checked = data["countStatus"] || true
+    countStatus.checked = data["countStatus"] ?? true
     countValue.value = data["countValue"] || 0
     countLimitValue.value = data["countLimitValue"] || 0
 

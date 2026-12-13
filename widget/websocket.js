@@ -36,17 +36,12 @@ function startWs() {
 
 
     ws.onopen = function () {
-        let data = wsGetAllData()
-        let msg = { event: "donategoal_ws_open", data: data }
-        ws.send(JSON.stringify(msg))
+        wsSend({ event: "donategoal_ws_open", data: wsGetAllData() })
         console.log("Подключено к WebSocket")
     }
 
 
     ws.onclose = function () {
-        let data = wsGetAllData()
-        let msg = { event: "donategoal_ws_close", data: data }
-        ws.send(JSON.stringify(msg))
         console.log("Отключено от WebSocket")
     }
 
@@ -80,11 +75,16 @@ function wsNewEvent() {
     }
 
     wsSafeTimer = setTimeout(function () {
-        let data = wsGetAllData()
-        let msg = { event: "donategoal_ws_update", data: data }
-        console.log("WS: отправка значений")
-        ws.send(JSON.stringify(msg))
+        wsSend({ event: "donategoal_ws_update", data: wsGetAllData() })
     }, 3000)
+}
+
+
+
+function wsSend(msg) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) { return }
+    console.log("WS: отправка", msg.event)
+    ws.send(JSON.stringify(msg))
 }
 
 

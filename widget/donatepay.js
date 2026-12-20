@@ -1,6 +1,7 @@
 const dptoken = params.get("dpToken")
 const dpid = params.get("dpId")
 let centrifugeDP
+let dpSubscribed = false
 
 async function getDPToken() {
     let res = await fetch('https://donatepay.ru/api/v2/socket/token', {
@@ -63,6 +64,7 @@ async function startDP() {
     centrifugeDP.on('disconnect', (e) => {
         console.log("DP: отключён | причина:", e.reason, "| переподключение:", e.reconnect)
         if (!e.reconnect) {
+            dpSubscribed = false
             centrifugeDP.connect()
         }
     })
@@ -72,10 +74,12 @@ async function startDP() {
     })
 
     centrifugeDP.on('connect', (e) => {
-        // centrifugeDP.subscribe("$public:"+id, function (message) {
-        centrifugeDP.subscribe("$public:" + dpid, function (message) {
-            donate(message.data.notification.vars.sum, "DonatePay")
-        })
+        if (!dpSubscribed) {
+            dpSubscribed = true
+            centrifugeDP.subscribe("$public:" + dpid, function (message) {
+                donate(message.data.notification.vars.sum, "DonatePay")
+            })
+        }
         console.log("DP: подключено, подписка на донаты активна")
     })
 

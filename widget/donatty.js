@@ -30,6 +30,7 @@ async function startDTT() {
 
     const url = `https://api-013.donatty.com/widgets/${dttRef}/sse?zoneOffset=-180&jwt=${dttJWT}`
 
+    if (dttEventSource) { dttEventSource.close() }
     dttEventSource = new EventSource(url)
 
     dttEventSource.onmessage = function (event) {

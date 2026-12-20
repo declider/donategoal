@@ -1,6 +1,7 @@
 const datoken = params.get("daToken")
 
 let centrifugeDA
+let daSubscribed = false
 
 async function getDAData() {
     // CORS аааааааааааааааааа
@@ -50,6 +51,7 @@ async function startDA() {
     centrifugeDA.on('disconnect', (e) => {
         console.log("DA: отключён | причина:", e.reason, "| переподключение:", e.reconnect)
         if (!e.reconnect) {
+            daSubscribed = false
             centrifugeDA.connect()
         }
     })
@@ -59,9 +61,12 @@ async function startDA() {
     })
 
     centrifugeDA.on('connect', (e) => {
-        centrifugeDA.subscribe('$alerts:donation_' + da_data.data.id, message => {
-            donate(message.data.amount_in_user_currency, "DonationAlerts")
-        })
+        if (!daSubscribed) {
+            daSubscribed = true
+            centrifugeDA.subscribe('$alerts:donation_' + da_data.data.id, message => {
+                donate(message.data.amount_in_user_currency, "DonationAlerts")
+            })
+        }
         console.log("DA: подключено, подписка на донаты активна")
     })
 
